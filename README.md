@@ -2,8 +2,7 @@
 
 A modern full-stack real estate marketplace built for buying, renting, and listing residential, land, and commercial properties across Sri Lanka.
 
-🔗 **Live Demo:** [https://bestmove-lk.vercel.app](https://bestmove-lk.vercel.app) *(Replace with your new Vercel production URL)*
-
+🔗 **Live Demo:** [https://bestmove-lk-neon.vercel.app](https://bestmove-lk-neon.vercel.app)
 ---
 
 ## ✨ Key Features
