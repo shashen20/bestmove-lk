@@ -1,10 +1,14 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { PlusCircle, CheckCircle2 } from 'lucide-react';
+import { PlusCircle, CheckCircle2, ImagePlus, X } from 'lucide-react';
+
+const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
 export default function PostAdPage() {
   const navigate = useNavigate();
   const [submitted, setSubmitted] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [images, setImages] = useState([]);
   const [adData, setAdData] = useState({
     title: '',
     listingType: 'Buy',
@@ -21,10 +25,31 @@ export default function PostAdPage() {
     description: '',
   });
 
+  const handleImageChange = (e) => {
+    const files = Array.from(e.target.files);
+    if (images.length + files.length > 5) {
+      alert('You can upload up to 5 photos per property.');
+      return;
+    }
+
+    files.forEach((file) => {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImages((prev) => [...prev, reader.result]);
+      };
+      reader.readAsDataURL(file);
+    });
+  };
+
+  const removeImage = (indexToRemove) => {
+    setImages((prev) => prev.filter((_, idx) => idx !== indexToRemove));
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setLoading(true);
     try {
-      await fetch('http://localhost:5000/api/properties', {
+      await fetch(`${API_BASE}/api/properties`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -32,12 +57,16 @@ export default function PostAdPage() {
           price: Number(adData.price),
           bedrooms: Number(adData.bedrooms),
           bathrooms: Number(adData.bathrooms),
+          images: images,
+          image: images[0] || '',
         }),
       });
     } catch (err) {
       console.log('Saved locally for preview:', err);
+    } finally {
+      setLoading(false);
+      setSubmitted(true);
     }
-    setSubmitted(true);
   };
 
   if (submitted) {
@@ -68,7 +97,9 @@ export default function PostAdPage() {
       <div className="bg-white p-6 sm:p-8 rounded-2xl border border-gray-200 shadow-sm">
         <div className="flex items-center gap-2 mb-2">
           <PlusCircle className="w-6 h-6 text-emerald-500" />
-          <h1 className="text-2xl font-extrabold text-brand-dark">Post a Property on Bestmove.lk</h1>
+          <h1 className="text-2xl font-extrabold text-brand-dark">
+            Post a Property on Bestmove.lk
+          </h1>
         </div>
         <p className="text-sm text-gray-500 mb-8">
           Fill in the property details below to reach buyers and tenants across Sri Lanka.
@@ -76,7 +107,9 @@ export default function PostAdPage() {
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-1">Ad Title *</label>
+            <label className="block text-sm font-semibold text-gray-700 mb-1">
+              Ad Title *
+            </label>
             <input
               type="text"
               required
@@ -89,7 +122,9 @@ export default function PostAdPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1">Listing Type</label>
+              <label className="block text-sm font-semibold text-gray-700 mb-1">
+                Listing Type
+              </label>
               <select
                 value={adData.listingType}
                 onChange={(e) => setAdData({ ...adData, listingType: e.target.value })}
@@ -99,9 +134,10 @@ export default function PostAdPage() {
                 <option value="Rent">To Rent</option>
               </select>
             </div>
-
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1">Property Type</label>
+              <label className="block text-sm font-semibold text-gray-700 mb-1">
+                Property Type
+              </label>
               <select
                 value={adData.propertyType}
                 onChange={(e) => setAdData({ ...adData, propertyType: e.target.value })}
@@ -117,7 +153,9 @@ export default function PostAdPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1">District *</label>
+              <label className="block text-sm font-semibold text-gray-700 mb-1">
+                District *
+              </label>
               <select
                 value={adData.district}
                 onChange={(e) => setAdData({ ...adData, district: e.target.value })}
@@ -131,9 +169,10 @@ export default function PostAdPage() {
                 <option value="Kurunegala">Kurunegala</option>
               </select>
             </div>
-
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1">City / Town *</label>
+              <label className="block text-sm font-semibold text-gray-700 mb-1">
+                City / Town *
+              </label>
               <input
                 type="text"
                 required
@@ -147,7 +186,9 @@ export default function PostAdPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1">Total Price (LKR) *</label>
+              <label className="block text-sm font-semibold text-gray-700 mb-1">
+                Total Price (LKR) *
+              </label>
               <input
                 type="number"
                 required
@@ -157,9 +198,10 @@ export default function PostAdPage() {
                 className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm"
               />
             </div>
-
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1">Price Note</label>
+              <label className="block text-sm font-semibold text-gray-700 mb-1">
+                Price Note
+              </label>
               <input
                 type="text"
                 placeholder="e.g. Rs. 450,000 per perch"
@@ -168,9 +210,10 @@ export default function PostAdPage() {
                 className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm"
               />
             </div>
-
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1">Land / Floor Size *</label>
+              <label className="block text-sm font-semibold text-gray-700 mb-1">
+                Land / Floor Size *
+              </label>
               <input
                 type="text"
                 required
@@ -182,9 +225,66 @@ export default function PostAdPage() {
             </div>
           </div>
 
+          {/* Property Photos Upload Section */}
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-1">
+              Property Photos (Up to 5 photos)
+            </label>
+            <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer bg-gray-50 hover:bg-gray-100 hover:border-emerald-500 transition">
+              <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                <ImagePlus className="w-7 h-7 text-emerald-500 mb-1.5" />
+                <p className="text-xs sm:text-sm font-medium text-gray-700">
+                  Click to upload property photos
+                </p>
+                <p className="text-xs text-gray-400 mt-0.5">
+                  PNG, JPG or WEBP (Max 5 images)
+                </p>
+              </div>
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={handleImageChange}
+                className="hidden"
+              />
+            </label>
+
+            {images.length > 0 && (
+              <div className="grid grid-cols-3 sm:grid-cols-5 gap-3 mt-3">
+                {images.map((imgSrc, index) => (
+                  <div
+                    key={index}
+                    className="relative group aspect-square rounded-xl overflow-hidden border border-gray-200"
+                  >
+                    <img
+                      src={imgSrc}
+                      alt={`Property preview ${index + 1}`}
+                      className="w-full h-full object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removeImage(index)}
+                      className="absolute top-1.5 right-1.5 bg-brand-dark/80 text-white p-1 rounded-full hover:bg-red-600 transition"
+                      title="Remove photo"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                    {index === 0 && (
+                      <span className="absolute bottom-1 left-1 bg-emerald-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded">
+                        Cover
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1">Owner / Agency Name *</label>
+              <label className="block text-sm font-semibold text-gray-700 mb-1">
+                Owner / Agency Name *
+              </label>
               <input
                 type="text"
                 required
@@ -194,9 +294,10 @@ export default function PostAdPage() {
                 className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm"
               />
             </div>
-
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1">Contact Number *</label>
+              <label className="block text-sm font-semibold text-gray-700 mb-1">
+                Contact Number *
+              </label>
               <input
                 type="tel"
                 required
@@ -209,7 +310,9 @@ export default function PostAdPage() {
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-1">Description *</label>
+            <label className="block text-sm font-semibold text-gray-700 mb-1">
+              Description *
+            </label>
             <textarea
               rows="4"
               required
@@ -222,9 +325,10 @@ export default function PostAdPage() {
 
           <button
             type="submit"
-            className="w-full bg-brand-dark hover:bg-slate-800 text-white font-bold py-3.5 rounded-xl text-sm transition"
+            disabled={loading}
+            className="w-full bg-brand-dark hover:bg-slate-800 text-white font-bold py-3.5 rounded-xl text-sm transition disabled:opacity-60"
           >
-            Publish Property Ad
+            {loading ? 'Publishing Ad...' : 'Publish Property Ad'}
           </button>
         </form>
       </div>

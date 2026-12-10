@@ -5,11 +5,13 @@ import PropertyCard from '../components/PropertyCard';
 import { mockProperties } from '../data/mockProperties';
 import { ArrowRight, ShieldCheck, Map, Sparkles } from 'lucide-react';
 
+const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+
 export default function HomePage() {
   const [properties, setProperties] = useState(mockProperties);
 
   useEffect(() => {
-    fetch('http://localhost:5000/api/properties')
+    fetch(`${API_BASE}/api/properties`)
       .then((res) => res.json())
       .then((data) => {
         if (Array.isArray(data) && data.length > 0) {
@@ -21,7 +23,9 @@ export default function HomePage() {
       });
   }, []);
 
-  const featuredProperties = properties.filter((item) => item.featured);
+  const featuredList = properties.filter((item) => item.featured);
+  const featuredProperties =
+    featuredList.length > 0 ? featuredList.slice(0, 6) : properties.slice(0, 6);
 
   return (
     <div>
@@ -43,7 +47,7 @@ export default function HomePage() {
             to="/listings"
             className="inline-flex items-center gap-1.5 text-sm font-bold text-brand-dark hover:text-emerald-600 transition"
           >
-            <span>View all properties</span>
+            View all properties
             <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
@@ -64,20 +68,26 @@ export default function HomePage() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="bg-white p-6 rounded-2xl border border-gray-200">
               <ShieldCheck className="w-8 h-8 text-emerald-500 mb-3" />
-              <h3 className="font-bold text-lg text-brand-dark mb-2">Clear Deed & Verified</h3>
+              <h3 className="font-bold text-lg text-brand-dark mb-2">
+                Clear Deed & Verified
+              </h3>
               <p className="text-sm text-gray-600">
                 Every listing highlights deed status (Sinnakkara / Bim Saviya), road access, and utilities upfront.
               </p>
             </div>
             <div className="bg-white p-6 rounded-2xl border border-gray-200">
-              <h3 className="font-bold text-lg text-brand-dark mb-2">Islandwide Search</h3>
+              <h3 className="font-bold text-lg text-brand-dark mb-2">
+                Islandwide Search
+              </h3>
               <p className="text-sm text-gray-600">
                 Filter easily by District, City, Perches/Acres, and LKR budget—from Horana to Colombo and Kandy.
               </p>
             </div>
             <div className="bg-white p-6 rounded-2xl border border-gray-200">
               <Sparkles className="w-8 h-8 text-emerald-500 mb-3" />
-              <h3 className="font-bold text-lg text-brand-dark mb-2">Direct Owner & Agent Contact</h3>
+              <h3 className="font-bold text-lg text-brand-dark mb-2">
+                Direct Owner & Agent Contact
+              </h3>
               <p className="text-sm text-gray-600">
                 Connect directly with property owners and trusted Sri Lankan real estate agencies with zero hidden fees.
               </p>

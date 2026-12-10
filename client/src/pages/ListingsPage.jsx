@@ -4,6 +4,8 @@ import PropertyCard from '../components/PropertyCard';
 import { mockProperties } from '../data/mockProperties';
 import { SlidersHorizontal } from 'lucide-react';
 
+const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+
 export default function ListingsPage() {
   const [searchParams] = useSearchParams();
   const [properties, setProperties] = useState(mockProperties);
@@ -13,7 +15,7 @@ export default function ListingsPage() {
   const [location, setLocation] = useState(searchParams.get('location') || '');
 
   useEffect(() => {
-    fetch('http://localhost:5000/api/properties')
+    fetch(`${API_BASE}/api/properties`)
       .then((res) => res.json())
       .then((data) => {
         if (Array.isArray(data) && data.length > 0) {
@@ -88,8 +90,7 @@ export default function ListingsPage() {
       {/* Results Header */}
       <div className="mb-6">
         <h1 className="text-2xl font-extrabold text-brand-dark">
-          {filteredProperties.length}{' '}
-          {filteredProperties.length === 1 ? 'Property' : 'Properties'} Found
+          {filteredProperties.length} {filteredProperties.length === 1 ? 'Property' : 'Properties'} Found
         </h1>
       </div>
 
@@ -102,7 +103,9 @@ export default function ListingsPage() {
         </div>
       ) : (
         <div className="bg-white rounded-2xl border border-gray-200 p-12 text-center">
-          <p className="text-gray-600 font-medium mb-2">No properties matched your search criteria.</p>
+          <p className="text-gray-600 font-medium mb-2">
+            No properties matched your search criteria.
+          </p>
           <button
             type="button"
             onClick={() => {
