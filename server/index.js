@@ -164,63 +164,50 @@ const propertySchema = new mongoose.Schema(
 
 const Property = mongoose.model('Property', propertySchema);
 
-// Connect to MongoDB if MONGODB_URI is provided in .env
-let useMongoDB = false;
+// Connect to MongoDB (Serverless-safe cached connection)
+let isConnected = false;
 
-async function initDatabase() {
-  if (!process.env.MONGODB_URI) {
-    console.log('No MONGODB_URI found in .env — using local properties.json storage.');
+async function connectToDatabase() {
+  if (isConnected && mongoose.connection.readyState === 1) {
     return;
   }
 
-  try {
-    await mongoose.connect(process.env.MONGODB_URI);
-    useMongoDB = true;
-    console.log('Connected to MongoDB Atlas successfully!');
-
-    // Seed initial Sri Lankan sample properties if DB is empty
-    const count = await Property.countDocuments();
-    if (count === 0) {
-      await Property.insertMany(initialProperties);
-      console.log('Seeded initial sample properties into MongoDB.');
-    }
-  } catch (err) {
-    console.error('MongoDB connection failed, falling back to local JSON:', err.message);
-    useMongoDB = false;
+  if (!process.env.MONGODB_URI) {
+    throw new Error('MONGODB_URI environment variable is missing');
   }
-}
 
-// Local JSON fallback helpers
-function readPropertiesFromFile() {
-  if (!fs.existsSync(DATA_FILE)) {
-    fs.writeFileSync(DATA_FILE, JSON.stringify(initialProperties, null, 2));
-    return initialProperties;
+  await mongoose.connect(process.env.MONGODB_URI);
+  isConnected = true;
+  console.log('Connected to MongoDB Atlas successfully!');
+
+  // Seed initial Sri Lankan sample properties if DB is empty
+  const count = await Property.countDocuments();
+  if (count === 0) {
+    await Property.insertMany(initialProperties);
+    console.log('Seeded initial sample properties into MongoDB.');
   }
-  return JSON.parse(fs.readFileSync(DATA_FILE, 'utf-8'));
-}
-
-function writePropertiesToFile(data) {
-  fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2));
 }
 
 // Health check
-app.get('/api/health', (req, res) => {
-  res.json({
-    status: 'OK',
-    database: useMongoDB ? 'MongoDB Atlas' : 'Local JSON',
-    message: 'Bestmove Sri Lanka API is active!',
-  });
+app.get('/api/health', async (req, res) => {
+  try {
+    await connectToDatabase();
+    res.json({
+      status: 'OK',
+      database: 'MongoDB Atlas',
+      message: 'Bestmove Sri Lanka API is active!',
+    });
+  } catch (err) {
+    res.status(500).json({ status: 'ERROR', error: err.message });
+  }
 });
 
 // GET all properties
 app.get('/api/properties', async (req, res) => {
   try {
-    if (useMongoDB) {
-      const properties = await Property.find().sort({ createdAt: -1 });
-      return res.json(properties);
-    }
-    const properties = readPropertiesFromFile();
-    res.json(properties);
+    await connectToDatabase();
+    const properties = await Property.find().sort({ createdAt: -1 });
+    return res.json(properties);
   } catch (err) {
     res.status(500).json({ message: 'Failed to load properties', error: err.message });
   }
@@ -229,16 +216,11 @@ app.get('/api/properties', async (req, res) => {
 // GET single property by ID
 app.get('/api/properties/:id', async (req, res) => {
   try {
+    await connectToDatabase();
     const numericId = Number(req.params.id);
-    if (useMongoDB) {
-      const property = await Property.findOne({ id: numericId });
-      if (!property) return res.status(404).json({ message: 'Property not found' });
-      return res.json(property);
-    }
-    const properties = readPropertiesFromFile();
-    const property = properties.find((p) => p.id === numericId);
+    const property = await Property.findOne({ id: numericId });
     if (!property) return res.status(404).json({ message: 'Property not found' });
-    res.json(property);
+    return res.json(property);
   } catch (err) {
     res.status(500).json({ message: 'Error fetching property', error: err.message });
   }
@@ -247,6 +229,7 @@ app.get('/api/properties/:id', async (req, res) => {
 // POST new property ad
 app.post('/api/properties', async (req, res) => {
   try {
+    await connectToDatabase();
     const defaultImg =
       'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=800&q=80';
     const uploadedImages = Array.isArray(req.body.images) ? req.body.images : [];
@@ -261,7 +244,7 @@ app.post('/api/properties', async (req, res) => {
       city: req.body.city || '',
       price: Number(req.body.price) || 0,
       priceLabel:
-        req.body.priceLabel || `Rs. ${Number(req.body.price || 0).toLocaleString()}`,
+        req.body.priceLabel || `Rs. ${(Number(req.body.price) || 0).toLocaleString()}`,
       size: req.body.size || '',
       bedrooms: Number(req.body.bedrooms) || 0,
       bathrooms: Number(req.body.bathrooms) || 0,
@@ -274,24 +257,22 @@ app.post('/api/properties', async (req, res) => {
       description: req.body.description || '',
     };
 
-    if (useMongoDB) {
-      const created = await Property.create(newPropertyData);
-      return res.status(201).json(created);
-    }
-
-    const properties = readPropertiesFromFile();
-    properties.unshift(newPropertyData);
-    writePropertiesToFile(properties);
-    res.status(201).json(newPropertyData);
+    const created = await Property.create(newPropertyData);
+    return res.status(201).json(created);
   } catch (err) {
     res.status(500).json({ message: 'Failed to create property ad', error: err.message });
   }
 });
 
 const PORT = process.env.PORT || 5000;
+if (process.env.NODE_ENV !== 'production') {
+  connectToDatabase()
+    .then(() => {
+      app.listen(PORT, () => {
+        console.log(`Bestmove server running on http://localhost:${PORT}`);
+      });
+    })
+    .catch((err) => console.error('Startup DB error:', err));
+}
 
-initDatabase().then(() => {
-  app.listen(PORT, () => {
-    console.log(`Bestmove server running on http://localhost:${PORT}`);
-  });
-});
+module.exports = app;
